@@ -1,0 +1,14 @@
+{
+  "name": "vibe-studio-pro",
+  "version": "2.0.0",
+  "description": "Modular Full-Stack Mobile Fashion E-Commerce Platform - VIBE STUDIO",
+  "main": "backend/server.js",
+  "scripts": {
+    "start": "node backend/server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.18.2",
+    "sqlite3": "^5.1.7"
+  }
+}

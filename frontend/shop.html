@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>VIBE STUDIO — Shop Catalog</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+  <div class="phone-frame">
+    <div id="top-bar"></div>
+
+    <main class="flex-1 overflow-y-auto no-scrollbar px-5 pt-3 pb-4">
+      <!-- Thanh tìm kiếm & Sắp xếp -->
+      <div class="flex gap-2 mb-3">
+        <input id="search-box" type="text" placeholder="Tìm giày, hoodie, áo khoác..." oninput="loadShop()"
+          class="flex-1 px-3.5 py-2 text-xs bg-gray-100 rounded-xl focus:outline-none focus:ring-1 focus:ring-black">
+        <select id="sort-select" onchange="loadShop()" class="px-2.5 py-2 text-xs bg-gray-100 rounded-xl font-medium">
+          <option value="default">Mới nhất</option>
+          <option value="price-asc">Giá tăng</option>
+          <option value="price-desc">Giá giảm</option>
+        </select>
+      </div>
+
+      <!-- Bộ lọc danh mục -->
+      <div class="flex gap-2 overflow-x-auto no-scrollbar mb-4">
+        <button onclick="setCat('All')" class="filter-btn px-3 py-1.5 rounded-full bg-black text-white text-[11px] font-semibold shrink-0">All</button>
+        <button onclick="setCat('Sneakers')" class="filter-btn px-3 py-1.5 rounded-full bg-white border border-gray-200 text-gray-700 text-[11px] shrink-0">Sneakers</button>
+        <button onclick="setCat('Hoodies')" class="filter-btn px-3 py-1.5 rounded-full bg-white border border-gray-200 text-gray-700 text-[11px] shrink-0">Hoodies</button>
+        <button onclick="setCat('Outerwear')" class="filter-btn px-3 py-1.5 rounded-full bg-white border border-gray-200 text-gray-700 text-[11px] shrink-0">Outerwear</button>
+        <button onclick="setCat('Accessories')" class="filter-btn px-3 py-1.5 rounded-full bg-white border border-gray-200 text-gray-700 text-[11px] shrink-0">Accessories</button>
+      </div>
+
+      <p id="result-count" class="text-[11px] text-gray-400 mb-2.5"></p>
+      <div id="shop-grid" class="grid grid-cols-2 gap-3.5"></div>
+    </main>
+
+    <div id="bottom-nav"></div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/cart.js"></script>
+  <script src="components/layout.js"></script>
+  <script>
+    document.getElementById('top-bar').innerHTML = renderStatusBarAndHeader('Shop Catalog', false);
+    document.getElementById('bottom-nav').innerHTML = renderBottomNav('shop');
+    CartStore.updateBadge();
+
+    let currentCat = 'All';
+
+    function setCat(cat) {
+      currentCat = cat;
+      document.querySelectorAll('.filter-btn').forEach((b) => {
+        b.className = b.innerText === cat
+          ? 'filter-btn px-3 py-1.5 rounded-full bg-black text-white text-[11px] font-semibold shrink-0'
+          : 'filter-btn px-3 py-1.5 rounded-full bg-white border border-gray-200 text-gray-700 text-[11px] shrink-0';
+      });
+      loadShop();
+    }
+
+    async function loadShop() {
+      const search = document.getElementById('search-box').value;
+      const sort = document.getElementById('sort-select').value;
+      let products = await VibeAPI.getProducts(currentCat, search);
+
+      if (sort === 'price-asc') products.sort((a, b) => a.price - b.price);
+      if (sort === 'price-desc') products.sort((a, b) => b.price - a.price);
+
+      document.getElementById('result-count').innerText = `Hiển thị ${products.length} sản phẩm`;
+      document.getElementById('shop-grid').innerHTML = products
+        .map(
+          (p) => `
+        <a href="detail.html?id=${p.id}" class="flex flex-col group">
+          <div class="relative w-full h-[142px] rounded-2xl bg-gray-100 mb-2 overflow-hidden">
+            <img src="${p.image_url}" class="w-full h-full object-cover group-hover:scale-105 transition">
+            ${p.discount_percent > 0 ? `<span class="absolute top-2.5 left-2.5 bg-[#EF4444] text-white text-[9px] font-bold px-2 py-0.5 rounded-md">-${p.discount_percent}%</span>` : ''}
+          </div>
+          <h3 class="text-xs font-bold text-gray-900 truncate">${p.name}</h3>
+          <p class="text-[10px] text-gray-400 mt-0.5">${p.category_name}</p>
+          <span class="text-xs font-bold text-gray-900 mt-0.5">$${p.price.toFixed(2)}</span>
+        </a>
+      `
+        )
+        .join('');
+    }
+
+    loadShop();
+  </script>
+</body>
+</html>

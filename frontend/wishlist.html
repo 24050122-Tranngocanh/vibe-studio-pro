@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>VIBE STUDIO — Wishlist</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+  <div class="phone-frame">
+    <div id="top-bar"></div>
+
+    <main class="flex-1 overflow-y-auto no-scrollbar px-5 pt-3 pb-4">
+      <div class="flex justify-between items-center mb-3">
+        <h2 class="text-xs font-extrabold uppercase tracking-wide">Saved Items</h2>
+        <span id="wish-count" class="text-[11px] text-gray-400">0 items</span>
+      </div>
+      <div id="wishlist-container" class="grid grid-cols-2 gap-3.5"></div>
+    </main>
+
+    <div id="bottom-nav"></div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/cart.js"></script>
+  <script src="components/layout.js"></script>
+  <script>
+    document.getElementById('top-bar').innerHTML = renderStatusBarAndHeader('Wishlist', false);
+    document.getElementById('bottom-nav').innerHTML = renderBottomNav('wishlist');
+    CartStore.updateBadge();
+
+    async function loadWishlistPage() {
+      const items = await VibeAPI.getWishlist();
+      document.getElementById('wish-count').innerText = `${items.length} items`;
+      const box = document.getElementById('wishlist-container');
+
+      if (items.length === 0) {
+        box.innerHTML = `<p class="col-span-2 text-center text-xs text-gray-400 py-16">Danh sách yêu thích đang trống.</p>`;
+        return;
+      }
+
+      box.innerHTML = items
+        .map(
+          (p) => `
+        <div class="flex flex-col">
+          <div class="relative w-full h-[142px] rounded-2xl bg-gray-100 mb-2 overflow-hidden">
+            <a href="detail.html?id=${p.id}"><img src="${p.image_url}" class="w-full h-full object-cover"></a>
+            <button onclick="removeWish(${p.id})" class="absolute top-2 right-2 w-6 h-6 rounded-full bg-white text-red-500 text-xs flex items-center justify-center">♥</button>
+          </div>
+          <a href="detail.html?id=${p.id}" class="text-xs font-bold truncate">${p.name}</a>
+          <span class="text-xs font-bold text-gray-900 mt-0.5">$${p.price.toFixed(2)}</span>
+        </div>
+      `
+        )
+        .join('');
+    }
+
+    async function removeWish(id) {
+      await VibeAPI.toggleWishlist(id);
+      loadWishlistPage();
+    }
+
+    loadWishlistPage();
+  </script>
+</body>
+</html>

@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>VIBE STUDIO — Admin Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen p-6 font-sans">
+
+  <div class="max-w-5xl mx-auto">
+    <div class="flex justify-between items-center mb-6">
+      <div>
+        <h1 class="text-2xl font-extrabold text-gray-900">VIBE STUDIO — ADMIN DASHBOARD</h1>
+        <p class="text-xs text-gray-500">Quản lý sản phẩm, tồn kho và đơn hàng thời gian thực</p>
+      </div>
+      <a href="index.html" class="px-4 py-2 bg-black text-white text-xs font-bold rounded-xl">← Mở giao diện Mobile App</a>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <!-- Form thêm sản phẩm mới -->
+      <div class="bg-white p-5 rounded-2xl shadow-sm">
+        <h2 class="text-sm font-bold uppercase mb-3">Thêm sản phẩm mới</h2>
+        <div class="space-y-3 text-xs">
+          <input id="p-name" type="text" placeholder="Tên sản phẩm" class="w-full px-3 py-2 border rounded-xl">
+          <select id="p-cat" class="w-full px-3 py-2 border rounded-xl bg-white">
+            <option value="Sneakers">Sneakers</option>
+            <option value="Hoodies">Hoodies</option>
+            <option value="Outerwear">Outerwear</option>
+            <option value="Accessories">Accessories</option>
+          </select>
+          <input id="p-price" type="number" placeholder="Giá bán ($)" class="w-full px-3 py-2 border rounded-xl">
+          <input id="p-discount" type="number" placeholder="Giảm giá (%)" value="0" class="w-full px-3 py-2 border rounded-xl">
+          <input id="p-img" type="text" placeholder="Link hình ảnh (URL)" value="https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=600&q=80" class="w-full px-3 py-2 border rounded-xl">
+          <textarea id="p-desc" placeholder="Mô tả chi tiết" class="w-full px-3 py-2 border rounded-xl"></textarea>
+          <button onclick="addNewProduct()" class="w-full py-2.5 bg-black text-white font-bold rounded-xl">+ Thêm lên cửa hàng</button>
+        </div>
+      </div>
+
+      <!-- Danh sách sản phẩm & Đơn hàng -->
+      <div class="md:col-span-2 space-y-6">
+        <div class="bg-white p-5 rounded-2xl shadow-sm">
+          <h2 class="text-sm font-bold uppercase mb-3">Danh sách sản phẩm hiện có</h2>
+          <div id="admin-products" class="divide-y text-xs"></div>
+        </div>
+
+        <div class="bg-white p-5 rounded-2xl shadow-sm">
+          <h2 class="text-sm font-bold uppercase mb-3">Quản lý đơn hàng khách đặt</h2>
+          <div id="admin-orders" class="space-y-3 text-xs"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script>
+    async function refreshAdmin() {
+      const [products, orders] = await Promise.all([VibeAPI.getProducts(), VibeAPI.getOrders()]);
+
+      document.getElementById('admin-products').innerHTML = products
+        .map(
+          (p) => `
+        <div class="py-2.5 flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <img src="${p.image_url}" class="w-10 h-10 rounded-lg object-cover">
+            <div>
+              <p class="font-bold">${p.name}</p>
+              <p class="text-gray-400">${p.category_name} • $${p.price.toFixed(2)}</p>
+            </div>
+          </div>
+          <button onclick="removeProd(${p.id})" class="text-red-500 font-semibold hover:underline">Xóa</button>
+        </div>
+      `
+        )
+        .join('');
+
+      document.getElementById('admin-orders').innerHTML =
+        orders.length === 0
+          ? `<p class="text-gray-400">Chưa có đơn hàng nào.</p>`
+          : orders
+              .map(
+                (o) => `
+          <div class="p-3 border rounded-xl flex justify-between items-center">
+            <div>
+              <p class="font-bold">Đơn #${o.id} — ${o.customer_name} (${o.phone})</p>
+              <p class="text-gray-500">${o.address} • Tổng: <b>$${o.total_amount.toFixed(2)}</b></p>
+            </div>
+            <select onchange="changeOrderStatus(${o.id}, this.value)" class="px-2.5 py-1.5 border rounded-lg font-semibold bg-gray-50">
+              <option value="Pending" ${o.status === 'Pending' ? 'selected' : ''}>Pending</option>
+              <option value="Shipping" ${o.status === 'Shipping' ? 'selected' : ''}>Shipping</option>
+              <option value="Completed" ${o.status === 'Completed' ? 'selected' : ''}>Completed</option>
+              <option value="Cancelled" ${o.status === 'Cancelled' ? 'selected' : ''}>Cancelled</option>
+            </select>
+          </div>
+        `
+              )
+              .join('');
+    }
+
+    async function addNewProduct() {
+      const payload = {
+        name: document.getElementById('p-name').value,
+        category_name: document.getElementById('p-cat').value,
+        price: parseFloat(document.getElementById('p-price').value),
+        discount_percent: parseInt(document.getElementById('p-discount').value) || 0,
+        image_url: document.getElementById('p-img').value,
+        description: document.getElementById('p-desc').value
+      };
+      if (!payload.name || !payload.price) return alert('Nhập tên và giá sản phẩm!');
+      await VibeAPI.createProduct(payload);
+      document.getElementById('p-name').value = '';
+      refreshAdmin();
+    }
+
+    async function removeProd(id) {
+      await VibeAPI.deleteProduct(id);
+      refreshAdmin();
+    }
+
+    async function changeOrderStatus(id, status) {
+      await VibeAPI.updateOrderStatus(id, status);
+      refreshAdmin();
+    }
+
+    refreshAdmin();
+  </script>
+</body>
+</html>
